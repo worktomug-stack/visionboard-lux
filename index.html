@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#090909">
+  <meta name="description" content="VISION LUX — Create the life you imagine.">
+  <link rel="manifest" href="manifest.json">
+  <title>VISION LUX</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <a class="brand" href="#" aria-label="Vision Lux home"><span class="brand-mark">V</span><span>VISION <i>LUX</i></span></a>
+      <button class="lang-toggle" id="langToggle" aria-label="Change language">TR</button>
+    </header>
+
+    <main>
+      <section class="hero">
+        <div class="eyebrow" data-i18n="eyebrow">YOUR FUTURE, CURATED</div>
+        <h1 data-i18n="heroTitle">Imagine it.<br><em>Make it yours.</em></h1>
+        <p data-i18n="heroText">Turn your dreams into a vision you can see every day.</p>
+        <button class="gold-button" id="createBoard" data-i18n="create">＋ Create your vision</button>
+        <div class="hero-orbit" aria-hidden="true"><span>✦</span></div>
+      </section>
+
+      <section class="section">
+        <div class="section-heading"><div><div class="eyebrow" data-i18n="workspace">YOUR SPACE</div><h2 data-i18n="myBoards">My vision boards</h2></div><span class="counter" id="boardCounter">0 / 3</span></div>
+        <div id="boards" class="boards-grid"></div>
+        <div id="emptyState" class="empty-state"><span class="empty-icon">✧</span><p data-i18n="empty">Your next chapter starts with one vision.</p></div>
+      </section>
+
+      <section class="section categories-section">
+        <div class="eyebrow" data-i18n="focus">CHOOSE YOUR FOCUS</div>
+        <h2 data-i18n="lifeAreas">Life, in beautiful chapters.</h2>
+        <div class="category-grid">
+          <button class="category" data-category="money"><span>◈</span><b data-i18n="money">Money</b></button>
+          <button class="category" data-category="career"><span>↗</span><b data-i18n="career">Career</b></button>
+          <button class="category" data-category="love"><span>♡</span><b data-i18n="love">Love</b></button>
+          <button class="category" data-category="travel"><span>✧</span><b data-i18n="travel">Travel</b></button>
+          <button class="category" data-category="home"><span>⌂</span><b data-i18n="home">Home</b></button>
+          <button class="category" data-category="health"><span>❋</span><b data-i18n="health">Wellness</b></button>
+        </div>
+      </section>
+
+      <section class="quote-card">
+        <span class="quote-star">✦</span>
+        <p data-i18n="quote">“What you focus on expands.”</p>
+        <small data-i18n="quoteSub">A little reminder for the life you're creating.</small>
+      </section>
+    </main>
+
+    <footer><span>VISION <i>LUX</i></span><small>DESIGNED FOR YOUR NEXT CHAPTER</small></footer>
+  </div>
+
+  <dialog id="boardDialog">
+    <form method="dialog" id="boardForm">
+      <button class="close" id="closeBoardDialog" type="button" aria-label="Close">×</button>
+      <div class="eyebrow" data-i18n="newBoard">A NEW BEGINNING</div>
+      <h2 data-i18n="nameBoard">Name your vision</h2>
+      <label for="boardName" data-i18n="boardName">Board name</label>
+      <input id="boardName" maxlength="40" required placeholder="e.g. My dream life">
+      <label for="boardCategory" data-i18n="category">Choose a chapter</label>
+      <select id="boardCategory">
+        <option value="money">Money</option><option value="career">Career</option><option value="love">Love</option><option value="travel">Travel</option><option value="home">Home</option><option value="health">Wellness</option>
+      </select>
+      <button class="gold-button full" id="saveBoard" value="default" data-i18n="startBoard">Create board</button>
+      <p class="dialog-note" id="limitNote"></p>
+    </form>
+  </dialog>
+
+  <dialog id="editorDialog" class="editor-dialog">
+    <div class="editor-head"><div><div class="eyebrow">VISION LUX</div><h2 id="editorTitle">Your vision</h2></div><button class="close" id="closeEditor">×</button></div>
+    <div class="editor-tools">
+      <label class="upload-button">＋ <span data-i18n="addPhotos">Add your photos</span><input id="photoInput" type="file" accept="image/*" multiple hidden></label>
+      <button class="outline-button" id="downloadBoard" data-i18n="download">Save board</button>
+    </div>
+    <div class="canvas-board" id="canvasBoard"><div class="canvas-empty" data-i18n="photoHint">Add your own photos to build your vision.</div></div>
+    <div class="editor-foot"><span data-i18n="privateNote">Your boards stay on this device.</span><button class="delete-button" id="deleteBoard" data-i18n="delete">Delete board</button></div>
+  </dialog>
+
+  <dialog id="premiumDialog">
+    <button class="close" id="closePremium">×</button>
+    <div class="premium-crown">✦</div><div class="eyebrow">VISION LUX</div>
+    <h2 data-i18n="premiumTitle">Make room for every dream.</h2>
+    <p data-i18n="premiumText">Unlock unlimited vision boards and the complete VISION LUX experience.</p>
+    <ul><li data-i18n="premium1">Unlimited vision boards</li><li data-i18n="premium2">All luxury themes</li><li data-i18n="premium3">Ad-free experience</li><li data-i18n="premium4">HD downloads</li></ul>
+    <button class="gold-button full" id="premiumOkay" data-i18n="comingSoon">Premium coming soon</button>
+    <small class="dialog-note" data-i18n="noPayment">No payment is taken in this preview.</small>
+  </dialog>
+
+  <script src="app.js"></script>
+</body>
+</html>
