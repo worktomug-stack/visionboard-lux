@@ -1,3 +1,6 @@
+import { Capacitor } from '@capacitor/core';
+import { AdMob, BannerAdSize, BannerAdPosition } from '@capacitor-community/admob';
+
 const translations={
 en:{eyebrow:"YOUR FUTURE, CURATED",heroTitle:"Imagine it.<br><em>Make it yours.</em>",heroText:"Turn your dreams into a vision you can see every day.",create:"＋ Create your vision",workspace:"YOUR SPACE",myBoards:"My vision boards",empty:"Your next chapter starts with one vision.",focus:"CHOOSE YOUR FOCUS",lifeAreas:"Life, in beautiful chapters.",money:"Money",career:"Career",love:"Love",travel:"Travel",home:"Home",health:"Wellness",quote:"“What you focus on expands.”",quoteSub:"A little reminder for the life you're creating.",newBoard:"A NEW BEGINNING",nameBoard:"Name your vision",boardName:"Board name",category:"Choose a chapter",startBoard:"Create board",addPhotos:"Add your photos",download:"Save board",photoHint:"Add your own photos to build your vision.",privateNote:"Your boards stay on this device.",delete:"Delete board",premiumTitle:"Make room for every dream.",premiumText:"Unlock unlimited vision boards and the complete VISION LUX experience.",premium1:"Unlimited vision boards",premium2:"All luxury themes",premium3:"Ad-free experience",premium4:"HD downloads",comingSoon:"Premium coming soon",noPayment:"No payment is taken in this preview.",limit:"The free version includes 3 active boards.",emptyCategory:"Create a board for this chapter."},
 tr:{eyebrow:"GELECEĞİNİ TASARLA",heroTitle:"Hayal et.<br><em>Kendine ait kıl.</em>",heroText:"Hayallerini her gün görebileceğin bir vizyona dönüştür.",create:"＋ Vizyonunu oluştur",workspace:"SENİN ALANIN",myBoards:"Vizyon panolarım",empty:"Yeni hikâyen tek bir vizyonla başlar.",focus:"ODAĞINI SEÇ",lifeAreas:"Hayatın, güzel bölümleri.",money:"Para",career:"Kariyer",love:"Aşk",travel:"Seyahat",home:"Ev",health:"Sağlık",quote:"“Neye odaklanırsan o büyür.”",quoteSub:"Kurduğun hayat için küçük bir hatırlatma.",newBoard:"YENİ BİR BAŞLANGIÇ",nameBoard:"Vizyonuna isim ver",boardName:"Pano adı",category:"Bir alan seç",startBoard:"Pano oluştur",addPhotos:"Fotoğraflarını ekle",download:"Panoyu kaydet",photoHint:"Vizyonunu oluşturmak için kendi fotoğraflarını ekle.",privateNote:"Panoların bu cihazda saklanır.",delete:"Panoyu sil",premiumTitle:"Her hayaline yer aç.",premiumText:"Sınırsız vizyon panosunun ve VISION LUX deneyiminin tamamının kilidini aç.",premium1:"Sınırsız vizyon panosu",premium2:"Tüm lüks temalar",premium3:"Reklamsız deneyim",premium4:"HD indirme",comingSoon:"Premium yakında",noPayment:"Bu önizlemede ödeme alınmaz.",limit:"Ücretsiz sürümde en fazla 3 aktif pano oluşturabilirsin.",emptyCategory:"Bu alan için bir pano oluştur."}
@@ -7,10 +10,10 @@ let lang=localStorage.getItem("vl_lang")||((navigator.language||"en").toLowerCas
 let boards=JSON.parse(localStorage.getItem("vl_boards")||"[]"),activeBoard=null;
 
 // --- PREMIUM & ADMOB YAPILANDIRMASI ---
-// Güvenlik: Gerçek Google Play Billing / sunucu doğrulaması olmadan false kalır.
+// Güvenlik: Gerçek abonelik doğrulaması olmadan false kalır.
 let isVerifiedPremium = false;
 
-// Google Resmi Android Test Banner Reklam Kimliği (Geliştirme aşaması için)
+// Google Resmi Android Test Banner Reklam Kimliği
 const ADMOB_CONFIG = {
   bannerId: "ca-app-pub-3940256099942544/6300978111",
   isTesting: true
@@ -27,14 +30,8 @@ window.setVerifiedPremiumStatus = async function(verified) {
   }
 };
 
-function getAdMobPlugin() {
-  return window.Capacitor?.Plugins?.AdMob || null;
-}
-
 async function initAdMob() {
-  if (isVerifiedPremium) return;
-  const AdMob = getAdMobPlugin();
-  if (!AdMob) return;
+  if (isVerifiedPremium || !Capacitor.isNativePlatform()) return;
 
   try {
     await AdMob.initialize({
@@ -47,15 +44,13 @@ async function initAdMob() {
 }
 
 async function showBannerAd() {
-  if (isVerifiedPremium) return;
-  const AdMob = getAdMobPlugin();
-  if (!AdMob) return;
+  if (isVerifiedPremium || !Capacitor.isNativePlatform()) return;
 
   try {
     await AdMob.showBanner({
       adId: ADMOB_CONFIG.bannerId,
-      adSize: "ADAPTIVE_BANNER",
-      position: "BOTTOM_CENTER",
+      adSize: BannerAdSize.ADAPTIVE_BANNER,
+      position: BannerAdPosition.BOTTOM_CENTER,
       margin: 0,
       isTesting: ADMOB_CONFIG.isTesting
     });
@@ -65,8 +60,7 @@ async function showBannerAd() {
 }
 
 async function hideBannerAd() {
-  const AdMob = getAdMobPlugin();
-  if (!AdMob) return;
+  if (!Capacitor.isNativePlatform()) return;
   try {
     await AdMob.removeBanner();
   } catch (err) {
@@ -115,12 +109,13 @@ $("downloadBoard").onclick=()=>{if(!activeBoard)return;let c=document.createElem
 function downloadCanvas(c){let a=document.createElement("a");a.download="vision-lux-board.png";a.href=c.toDataURL("image/png");a.click()}
 $("closePremium").onclick=()=>$("premiumDialog").close();$("premiumOkay").onclick=()=>$("premiumDialog").close();applyLanguage();
 
-// Capacitor / Android ortamında servis çalışanını (Service Worker) devre dışı bırak, AdMob'u başlat
-const isNativeCapacitor = Boolean(window.Capacitor?.isNativePlatform?.());
-if(!isNativeCapacitor && "serviceWorker" in navigator && location.protocol.startsWith("http")){
+// Native Android ortamında Service Worker'ı devre dışı bırak, AdMob'u başlat
+if(!Capacitor.isNativePlatform() && "serviceWorker" in navigator && location.protocol.startsWith("http")){
   navigator.serviceWorker.register("./sw.js").catch(()=>{});
 }
 
-document.addEventListener("DOMContentLoaded", () => {
+if (document.readyState === "loading") {
+  document.addEventListener("DOMContentLoaded", initAdMob);
+} else {
   initAdMob();
-});
+}
