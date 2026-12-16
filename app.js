@@ -5,13 +5,101 @@ tr:{eyebrow:"GELECEĞİNİ TASARLA",heroTitle:"Hayal et.<br><em>Kendine ait kıl
 const categoryNames={money:"Money",career:"Career",love:"Love",travel:"Travel",home:"Home",health:"Wellness"};
 let lang=localStorage.getItem("vl_lang")||((navigator.language||"en").toLowerCase().startsWith("tr")?"tr":"en");
 let boards=JSON.parse(localStorage.getItem("vl_boards")||"[]"),activeBoard=null;
+
+// --- PREMIUM & ADMOB YAPILANDIRMASI ---
+// Güvenlik: Gerçek Google Play Billing / sunucu doğrulaması olmadan false kalır.
+let isVerifiedPremium = false;
+
+// Google Resmi Android Test Banner Reklam Kimliği (Geliştirme aşaması için)
+const ADMOB_CONFIG = {
+  bannerId: "ca-app-pub-3940256099942544/6300978111",
+  isTesting: true
+};
+
+// Dışarıdan gerçek abonelik doğrulaması geldiğinde çağrılacak fonksiyon
+window.setVerifiedPremiumStatus = async function(verified) {
+  isVerifiedPremium = Boolean(verified);
+  renderBoards();
+  if (isVerifiedPremium) {
+    await hideBannerAd();
+  } else {
+    await showBannerAd();
+  }
+};
+
+function getAdMobPlugin() {
+  return window.Capacitor?.Plugins?.AdMob || null;
+}
+
+async function initAdMob() {
+  if (isVerifiedPremium) return;
+  const AdMob = getAdMobPlugin();
+  if (!AdMob) return;
+
+  try {
+    await AdMob.initialize({
+      initializeForTesting: ADMOB_CONFIG.isTesting
+    });
+    await showBannerAd();
+  } catch (err) {
+    console.warn("AdMob başlatılamadı:", err);
+  }
+}
+
+async function showBannerAd() {
+  if (isVerifiedPremium) return;
+  const AdMob = getAdMobPlugin();
+  if (!AdMob) return;
+
+  try {
+    await AdMob.showBanner({
+      adId: ADMOB_CONFIG.bannerId,
+      adSize: "ADAPTIVE_BANNER",
+      position: "BOTTOM_CENTER",
+      margin: 0,
+      isTesting: ADMOB_CONFIG.isTesting
+    });
+  } catch (err) {
+    console.warn("Banner reklam gösterilemedi:", err);
+  }
+}
+
+async function hideBannerAd() {
+  const AdMob = getAdMobPlugin();
+  if (!AdMob) return;
+  try {
+    await AdMob.removeBanner();
+  } catch (err) {
+    console.warn("Banner reklam kaldırılamadı:", err);
+  }
+}
+// --------------------------------------
+
 const $=id=>document.getElementById(id);
 function t(key){return translations[lang][key]||key}
 function applyLanguage(){document.documentElement.lang=lang;document.querySelectorAll("[data-i18n]").forEach(el=>{el.innerHTML=t(el.dataset.i18n)});$("langToggle").textContent=lang==="en"?"TR":"EN";renderBoards()}
 function save(){localStorage.setItem("vl_boards",JSON.stringify(boards));renderBoards()}
-function renderBoards(){$("boards").innerHTML="";$("emptyState").style.display=boards.length?"none":"block";$("boardCounter").textContent=`${boards.length} / 3`;boards.forEach(b=>{let card=document.createElement("button");card.className="board-card";card.innerHTML=`<small>${t(b.category)}</small><h3></h3><p>${b.photos?.length||0} ${lang==="tr"?"fotoğraf":"photos"} · ${lang==="tr"?"Düzenle":"Open board"}</p>`;card.querySelector("h3").textContent=b.name;card.onclick=()=>openBoard(b.id);$("boards").append(card)})}
+function renderBoards(){
+  $("boards").innerHTML="";
+  $("emptyState").style.display=boards.length?"none":"block";
+  $("boardCounter").textContent=isVerifiedPremium?`${boards.length} / ∞`:`${boards.length} / 3`;
+  boards.forEach(b=>{
+    let card=document.createElement("button");
+    card.className="board-card";
+    card.innerHTML=`<small>${t(b.category)}</small><h3></h3><p>${b.photos?.length||0} ${lang==="tr"?"fotoğraf":"photos"} · ${lang==="tr"?"Düzenle":"Open board"}</p>`;
+    card.querySelector("h3").textContent=b.name;
+    card.onclick=()=>openBoard(b.id);
+    $("boards").append(card);
+  });
+}
 function showPremium(){$("premiumDialog").showModal()}
-function newBoard(category){if(boards.length>=3){showPremium();return} $("boardCategory").value=category||"money";$("boardName").value="";$("limitNote").textContent=t("limit");$("boardDialog").showModal()}
+function newBoard(category){
+  if(!isVerifiedPremium && boards.length>=3){showPremium();return}
+  $("boardCategory").value=category||"money";
+  $("boardName").value="";
+  $("limitNote").textContent=isVerifiedPremium?"":t("limit");
+  $("boardDialog").showModal();
+}
 $("createBoard").onclick=()=>newBoard();$("langToggle").onclick=()=>{lang=lang==="en"?"tr":"en";localStorage.setItem("vl_lang",lang);applyLanguage()};
 $("boardForm").addEventListener("submit",e=>{if(e.submitter?.value==="cancel")return;e.preventDefault();let name=$("boardName").value.trim();if(!name)return;let b={id:Date.now(),name,category:$("boardCategory").value,photos:[]};boards.unshift(b);save();$("boardDialog").close();openBoard(b.id)});
 document.querySelectorAll(".category").forEach(btn=>btn.onclick=()=>newBoard(btn.dataset.category));
@@ -26,4 +114,13 @@ $("closeEditor").onclick=()=>$("editorDialog").close();$("deleteBoard").onclick=
 $("downloadBoard").onclick=()=>{if(!activeBoard)return;let c=document.createElement("canvas"),ctx=c.getContext("2d"),cols=2,cell=500,gap=18,photos=activeBoard.photos;c.width=cols*cell+gap*(cols+1);c.height=Math.max(1,Math.ceil(photos.length/cols))*cell+gap*(Math.ceil(photos.length/cols)+1)+110;ctx.fillStyle="#0b0b0b";ctx.fillRect(0,0,c.width,c.height);ctx.fillStyle="#d5b36a";ctx.font="30px Georgia";ctx.fillText("VISION LUX",gap,55);ctx.fillStyle="#f7f2e8";ctx.font="26px Georgia";ctx.fillText(activeBoard.name,gap,90);let loaded=0;if(!photos.length){downloadCanvas(c);return}photos.forEach((src,i)=>{let im=new Image();im.onload=()=>{let x=gap+(i%cols)*(cell+gap),y=110+gap+Math.floor(i/cols)*(cell+gap),s=Math.max(cell/im.width,cell/im.height),w=im.width*s,h=im.height*s;ctx.save();ctx.beginPath();ctx.rect(x,y,cell,cell);ctx.clip();ctx.drawImage(im,x+(cell-w)/2,y+(cell-h)/2,w,h);ctx.restore();if(++loaded===photos.length)downloadCanvas(c)};im.src=src})};
 function downloadCanvas(c){let a=document.createElement("a");a.download="vision-lux-board.png";a.href=c.toDataURL("image/png");a.click()}
 $("closePremium").onclick=()=>$("premiumDialog").close();$("premiumOkay").onclick=()=>$("premiumDialog").close();applyLanguage();
-if("serviceWorker" in navigator && location.protocol.startsWith("http"))navigator.serviceWorker.register("./sw.js").catch(()=>{});
+
+// Capacitor / Android ortamında servis çalışanını (Service Worker) devre dışı bırak, AdMob'u başlat
+const isNativeCapacitor = Boolean(window.Capacitor?.isNativePlatform?.());
+if(!isNativeCapacitor && "serviceWorker" in navigator && location.protocol.startsWith("http")){
+  navigator.serviceWorker.register("./sw.js").catch(()=>{});
+}
+
+document.addEventListener("DOMContentLoaded", () => {
+  initAdMob();
+});
