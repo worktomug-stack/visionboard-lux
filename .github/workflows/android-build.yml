@@ -1,0 +1,64 @@
+name: Build Android APK & AAB
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-android:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Depoyu İndir
+        uses: actions/checkout@v4
+
+      - name: Node.js 20 Kur
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Java 21 Kur (Capacitor 7 Gereksinimi)
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Bağımlılıkları Yükle
+        run: npm install
+
+      - name: Web Uygulamasını Derle (Vite)
+        run: npm run build
+
+      - name: Android Projesini Oluştur ve Senkronize Et
+        run: |
+          if [ ! -d "android" ]; then
+            npx cap add android
+          fi
+          npx cap sync android
+
+      - name: AndroidManifest.xml İçine Google Test AdMob App ID Ekle
+        run: |
+          MANIFEST="android/app/src/main/AndroidManifest.xml"
+          if ! grep -q "com.google.android.gms.ads.APPLICATION_ID" "$MANIFEST"; then
+            sed -i 's/<\/application>/    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"\/>\n    <\/application>/' "$MANIFEST"
+          fi
+
+      - name: Gradle İzinlerini Ayarla ve APK/AAB Derle
+        run: |
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug bundleRelease
+
+      - name: Debug APK Yükle (Telefona Kurup Test Etmek İçin)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Visionboard-Lux-Debug-APK
+          path: android/app/build/outputs/apk/debug/app-debug.apk
+
+      - name: Release AAB Yükle (Google Play Console İçin)
+        uses: actions/upload-artifact@v4
+        with:
+          name: Visionboard-Lux-Release-AAB
+          path: android/app/build/outputs/bundle/release/app-release.aab
+          
