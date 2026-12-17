@@ -37,6 +37,11 @@ jobs:
           fi
           npx cap sync android
 
+      - name: minSdkVersion Değerini 24 Yap
+        run: |
+          sed -i 's/minSdkVersion = 23/minSdkVersion = 24/g' android/variables.gradle
+          grep "minSdkVersion" android/variables.gradle
+
       - name: AndroidManifest.xml İçine Google Test AdMob App ID Ekle
         run: |
           MANIFEST="android/app/src/main/AndroidManifest.xml"
