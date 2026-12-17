@@ -44,23 +44,28 @@ jobs:
             sed -i 's/<\/application>/    <meta-data android:name="com.google.android.gms.ads.APPLICATION_ID" android:value="ca-app-pub-3940256099942544~3347511713"\/>\n    <\/application>/' "$MANIFEST"
           fi
 
-      - name: Secrets Üzerinden Keystore Dosyasını Geçici Olarak Çöz
-        run: |
-          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > android/app/release-key.jks
-
-      - name: Debug APK ve İmzalı Release AAB Derle
+      - name: Debug APK Derle (Test İçin)
         run: |
           cd android
           chmod +x gradlew
-          ./gradlew assembleDebug bundleRelease \
-            -Pandroid.injected.signing.store.file=release-key.jks \
+          ./gradlew assembleDebug
+
+      - name: Secrets Üzerinden Keystore Dosyasını Geçici Olarak Çöz
+        run: |
+          echo "${{ secrets.ANDROID_KEYSTORE_BASE64 }}" | base64 -d > "$GITHUB_WORKSPACE/android/app/release-key.jks"
+
+      - name: İmzalı Release AAB Derle (Google Play İçin)
+        run: |
+          cd android
+          ./gradlew bundleRelease \
+            -Pandroid.injected.signing.store.file="$GITHUB_WORKSPACE/android/app/release-key.jks" \
             -Pandroid.injected.signing.store.password="${{ secrets.ANDROID_KEYSTORE_PASSWORD }}" \
             -Pandroid.injected.signing.key.alias="${{ secrets.ANDROID_KEY_ALIAS }}" \
             -Pandroid.injected.signing.key.password="${{ secrets.ANDROID_KEY_PASSWORD }}"
 
       - name: Geçici Keystore Dosyasını Sil
         if: always()
-        run: rm -f android/app/release-key.jks
+        run: rm -f "$GITHUB_WORKSPACE/android/app/release-key.jks"
 
       - name: Debug APK Yükle (Test İçin)
         uses: actions/upload-artifact@v4
